@@ -1,6 +1,6 @@
 {
   "url": "https://pegasus-43-phone-pdp.vercel.app/",
-  "deployed_commit": "588feb1",
+  "deployed_commit": "6759b91",
   "checked_with": "Chrome DevTools MCP, viewport 375x812 at 3x, mobile and touch on, Slow 4G preset, 4x CPU slowdown",
   "data_testid_found": {
     "size-grid": 1,
@@ -10,9 +10,16 @@
     "price": 1
   },
   "all_five_found": true,
+  "size_key": {
+    "text": "Low stock | Sold out",
+    "top_css_px": 484,
+    "height_css_px": 28,
+    "amber_dot": true,
+    "struck_tile": true
+  },
   "size_grid_top_css_px": {
-    "first_paint": 484,
-    "after_load": 484,
+    "first_paint": 512,
+    "after_load": 512,
     "moved_px": 0
   },
   "layout_shift_entries": 0,
@@ -21,14 +28,18 @@
     "rendered_css_px": "109x56 (every button, sold-out included)",
     "smallest_side_css_px": 56
   },
-  "main_photo_css_px": "375x300 (fixed 5:4 placeholder)",
   "stock_shown": {
     "in_stock": 10,
-    "low_stock": ["M 3.5", "M 4", "M 5", "M 8.5", "M 13", "M 13.5", "M 14.5"],
-    "sold_out": ["M 4.5", "M 6", "M 9", "M 10", "M 11.5", "M 14", "M 15", "M 15.5", "M 16"]
+    "low_stock_with_amber_dot": ["M 3.5", "M 4", "M 5", "M 8.5", "M 13", "M 13.5", "M 14.5"],
+    "sold_out_with_strike": ["M 4.5", "M 6", "M 9", "M 10", "M 11.5", "M 14", "M 15", "M 15.5", "M 16"],
+    "sold_out_use_aria_disabled": true,
+    "sold_out_use_disabled_attribute": false,
+    "dots_on_other_buttons": 0,
+    "strikes_on_other_buttons": 0
   },
+  "main_photo": "375x300 fixed 5:4 placeholder reading \"Photo coming soon\"",
   "taps": {
     "M 8 / W 9.5": "selected (black fill), status line: \"M 8 / W 9.5 · EU 41\"",
-    "M 9 / W 10.5 (sold out)": "status line: \"M 9 / W 10.5 is sold out\"; M 8 stays selected; grid top still 484"
+    "M 9 / W 10.5 (sold out)": "status line: \"M 9 / W 10.5 is sold out\"; M 9 not selected; M 8 stays selected; scroll position, grid top (512), status line top (1092) and page height (1136) unchanged"
   }
 }

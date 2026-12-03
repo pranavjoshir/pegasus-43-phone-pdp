@@ -12,71 +12,88 @@ Diego Salazar's Web Platform Slow 4G Mobile Check Profile, unchanged: 375 × 812
 at 3x, mobile on, simulated Slow 4G (150 ms round trip, 1638.4 Kbps) and a 4x CPU
 slowdown. The config file is in
 [evidence/lighthouse-profile-config.js](evidence/lighthouse-profile-config.js).
+These runs measured the deployed commit `6759b91`, which includes the stock key.
 
 | Run | Performance score | Largest content | Total blocking time | Layout shift (CLS) | Report |
 |---|---|---|---|---|---|
-| 1 | **100** | 0.9 s, product name `<h1>` | 10 ms | 0 | [HTML](evidence/lighthouse-run1.report.html) · [JSON](evidence/lighthouse-run1.report.json) |
-| 2 | **100** | 0.9 s, product name `<h1>` | 40 ms | 0 | [HTML](evidence/lighthouse-run2.report.html) · [JSON](evidence/lighthouse-run2.report.json) |
-| 3 | **100** | 0.9 s, product name `<h1>` | 10 ms | 0 | [HTML](evidence/lighthouse-run3.report.html) · [JSON](evidence/lighthouse-run3.report.json) |
+| 1 | **100** | 1.0 s, product name `<h1>` | 10 ms | 0 | [HTML](evidence/lighthouse-run1.report.html) · [JSON](evidence/lighthouse-run1.report.json) |
+| 2 | **100** | 1.0 s, product name `<h1>` | 30 ms | 0 | [HTML](evidence/lighthouse-run2.report.html) · [JSON](evidence/lighthouse-run2.report.json) |
+| 3 | **100** | 1.0 s, product name `<h1>` | 50 ms | 0 | [HTML](evidence/lighthouse-run3.report.html) · [JSON](evidence/lighthouse-run3.report.json) |
 
 ## Speed budget check
 
-| `speed-budget.json` key | Budget | Live result |
+| [`speed-budget.json`](speed-budget.json) key | Budget | Live result |
 |---|---|---|
 | `performance_score_min` | ≥ 90 | 100 in all three runs |
-| `size_grid_shift_px_max` | 0 px | 0 px. The size grid's top is at 484 px at first paint and after load |
+| `size_grid_shift_px_max` | 0 px | 0 px. The size grid's top is at 512 px at first paint and after load |
 | `size_button_min_px` | ≥ 44 px | 56 px. All 26 buttons are 109 × 56, sold-out ones included |
-
-All five watched `data-testid` elements are on the live page: `size-grid` (1),
-`size-button` (17), `size-button-sold-out` (9), `main-photo` (1) and `price` (1).
-The live check is in [evidence/live-element-check.json](evidence/live-element-check.json).
 
 **Layout shift: 0.** None of the three Lighthouse runs and none of the
 DevTools MCP loads on the live page recorded a layout shift.
 
+All five watched `data-testid` elements are on the live page: `size-grid` (1),
+`size-button` (17), `size-button-sold-out` (9), `main-photo` (1) and `price` (1).
+The full live check is in
+[evidence/live-element-check.json](evidence/live-element-check.json).
+
 ## Phone screenshots
 
-Taken with Chrome DevTools MCP on the live URL at 375 × 812 and 3x.
+Taken with Chrome DevTools MCP on the live URL at 375 × 812 and 3x, scrolled so
+the tapped button and the status line are both on screen.
 
 - [M 8 / W 9.5 tapped](evidence/phone-375x812-m8-selected.png): the button is
   selected (black) and the status line reads "M 8 / W 9.5 · EU 41".
 - [Sold-out M 9 tapped](evidence/phone-375x812-m9-sold-out-tapped.png): the
-  status line reads "M 9 / W 10.5 is sold out" and M 8 stays selected.
+  status line reads "M 9 / W 10.5 is sold out". M 9 isn't selected, M 8 stays
+  selected, and the page doesn't move.
+
+## Prompts
+
+The prompts used for the page build, the Slow 4G trace and the Vercel launch
+are in [PROMPTS.md](PROMPTS.md). [NOTES.md](NOTES.md) has the first local trace
+results.
 
 ## What was built
 
 - Next.js (App Router) and Tailwind CSS, hosted on Vercel. A push to `main` deploys.
 - Top to bottom: a 56 px header, a 5:4 hero, the name, colorway and price
-  (88 px), a "Select Size" heading, a 3-column grid of all 26 sizes and a
-  fixed-height status line.
+  (88 px), a "Select Size" heading, a one-line key, a 3-column grid of all 26
+  sizes and a fixed-height status line.
 - Stock comes from
   [Pegasus Size and Stock Snapshot, 8 December 2026.json](Pegasus%20Size%20and%20Stock%20Snapshot%2C%208%20December%202026.json).
   It is read and checked on the server at build time, so all 26 buttons are in
   the first HTML. The page shows 10 in stock, 7 low stock (M 3.5, 4, 5, 8.5, 13,
   13.5, 14.5) and 9 sold out (M 4.5, 6, 9, 10, 11.5, 14, 15, 15.5, 16).
-- Every button is 109 × 56 in every state. Selected, low stock (amber dot) and
-  sold out (greyed with a diagonal strike, `aria-disabled`) change only colours.
-  Tapping a sold-out size only updates the status line.
+- Every button is 109 × 56 in every state. Low stock adds an amber dot. Sold-out
+  sizes stay in the grid, greyed with a diagonal strike, and use `aria-disabled`,
+  not `disabled`. Selected is a black fill. These states change only colours.
+- Tapping a sold-out size doesn't select it, doesn't change the current
+  selection and doesn't move the page. It only updates the status line.
+- The key under "Select Size" shows the amber dot ("Low stock") and a
+  struck-through tile ("Sold out"). It is a fixed 28 px line, so it can't move
+  the grid.
 - Every section has a fixed height or aspect ratio, and the font is loaded with
   `next/font`, so nothing moves while the page loads.
 
-See [NOTES.md](NOTES.md) for the prompts used and the earlier local trace, and
-[pegasus-43-phone-page-plan.md](pegasus-43-phone-page-plan.md) for the plan.
-
 ## Caveats
 
-- **The hero is still a grey placeholder.** No product photo has been supplied,
-  so the largest-content element is the product name, not `main-photo`. A real
-  photo will likely become the largest element, add load time and lower the
-  score. It needs a fixed width and height (or the 5:4 box) to keep the size
-  grid at 0 px movement. Re-run Lighthouse when the photo is added.
-- **Stock is fixed at build time.** The page shows the 8 December snapshot until
-  the file changes and the site is redeployed. It is not live inventory.
+- **The hero is still a "Photo coming soon" placeholder.** No product photo has
+  been supplied, so the largest-content element is the product name, not
+  `main-photo`. A real photo will likely become the largest element, add load
+  time and lower the score. It needs a fixed width and height (or the 5:4 box)
+  to keep the size grid at 0 px movement. Re-run Lighthouse when the photo is added.
+- **Stock comes from the 8 December 2026 snapshot.** It is fixed when the site is
+  built, not live inventory. A new snapshot needs a commit and a redeploy.
 - **This is a part of the page.** The overview, tech details, reviews and
   Add to Bag are not built yet.
-- **Three runs, one region.** These are lab numbers from one machine and one
-  connection to Vercel's edge, not real users. Vercel Speed Insights will show
-  real-user layout shift after launch.
+- **Lab results only.** Three runs from one machine and one connection to
+  Vercel's edge, not real users. Vercel Speed Insights will show real-user
+  layout shift after launch.
 - The DevTools MCP checks used Chrome's built-in Slow 4G preset, whose download
   speed is slightly below the profile's 1474.56 Kbps. The Lighthouse runs used
   the profile's exact values.
+- Adding the key moved the grid's fixed position from 484 px to 512 px. That
+  is a design change, not a layout shift: the grid is at 512 px from first
+  paint. The first size row still ends at 568 px, inside the 667 px first
+  screen. [pegasus-43-phone-page-plan.md](pegasus-43-phone-page-plan.md) still
+  lists the old positions.
