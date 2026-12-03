@@ -1,0 +1,23 @@
+{
+  "test": "Late photo: a stand-in 5:4 image inside the main-photo box, delayed 5 s, on a throttled phone",
+  "date": "2026-12-04",
+  "page": "Local production build (next build + next start) of commit 842350d plus a temporary stand-in image. The stand-in was never deployed and has been removed.",
+  "stand_in": {
+    "image": "SVG, 1125 x 900 (5:4), served by a temporary route that waits 5000 ms before responding",
+    "markup": "<img width=\"1125\" height=\"900\" class=\"block h-full w-full object-cover\"> in normal flow inside the existing [data-testid=\"main-photo\"] box (aspect-ratio 5/4)"
+  },
+  "settings": "Chrome DevTools MCP: viewport 375x812 at 3x, mobile and touch on, Slow 4G preset, 4x CPU slowdown, cache off",
+  "trace_file": "late-photo-trace.json.gz",
+  "photo_timing_ms": { "requested": 607, "response_started": 5618, "finished": 5636, "page_load_event": 5628 },
+  "size_grid_top_css_px": {
+    "first_frame_1415ms_photo_pending": 512,
+    "at_photo_load_5628ms": 512,
+    "after_load": 512,
+    "moved_px": 0,
+    "same_before_and_after_photo": true
+  },
+  "main_photo_box_css_px": { "before_photo": "375x300", "after_photo": "375x300" },
+  "layout_shift": { "trace_cls": 0, "trace_layout_shift_events": 0, "page_layout_shift_entries": 0 },
+  "largest_contentful_paint": "Product name <h1> at 1482 ms. The stand-in SVG was not counted as an LCP candidate: Chrome skips very low-detail images, and this one is mostly flat colour. A real product photo would be counted and would likely become the LCP element at about 5.6 s with this delay.",
+  "screenshot": "late-photo-after-load-375x812.png"
+}
