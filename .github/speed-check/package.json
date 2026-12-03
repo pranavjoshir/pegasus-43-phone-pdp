@@ -1,0 +1,17 @@
+{
+  "name": "pegasus-43-speed-check",
+  "private": true,
+  "description": "Slow 4G mobile speed check for Vercel deployments. Used by .github/workflows/speed-check.yml.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "scripts": {
+    "check": "node check.mjs"
+  },
+  "dependencies": {
+    "chrome-launcher": "1.2.3",
+    "lighthouse": "13.7.0",
+    "puppeteer-core": "26.0.0"
+  }
+}

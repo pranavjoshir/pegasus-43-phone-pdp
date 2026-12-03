@@ -1,0 +1,90 @@
+# Runs Web Platform's Slow 4G mobile check on every Vercel preview deployment.
+# Limits come from speed-budget.json. How it works: see "Speed check" in README.md.
+name: Speed check (Slow 4G mobile)
+
+on:
+  # Vercel reports deployments to GitHub in one of these two ways, depending on
+  # the project's Git settings. Both are handled.
+  deployment_status:
+  repository_dispatch:
+    types: [vercel.deployment.success]
+  # Manual run against any URL (Actions tab -> Speed check -> Run workflow).
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Deployment URL to check"
+        required: true
+
+permissions:
+  contents: read
+  statuses: write
+
+concurrency:
+  group: speed-check-${{ github.event.deployment_status.environment_url || github.event.client_payload.url || inputs.url || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  speed-check:
+    # Preview deployments only (plus manual runs). Production deploys of main are skipped.
+    if: >-
+      (github.event_name == 'deployment_status'
+        && github.event.deployment_status.state == 'success'
+        && !contains(github.event.deployment.environment, 'Production'))
+      || (github.event_name == 'repository_dispatch'
+        && github.event.client_payload.environment == 'preview')
+      || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TARGET_URL: ${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url || github.event.client_payload.url || inputs.url }}
+      TARGET_SHA: ${{ github.event.deployment.sha || github.event.client_payload.git.sha || github.sha }}
+      # Needed if Vercel Deployment Protection is on for previews (it is by default).
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+      OUT_DIR: ${{ github.workspace }}/speed-check-results
+      RUNS: "3"
+    steps:
+      - name: Check out the deployed commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TARGET_SHA }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: .github/speed-check/package-lock.json
+
+      - name: Install Lighthouse and Puppeteer
+        working-directory: .github/speed-check
+        run: npm ci
+
+      - name: Run the speed check
+        id: check
+        run: |
+          echo "Checking $TARGET_URL (commit $TARGET_SHA)"
+          export CHROME_PATH="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          node .github/speed-check/check.mjs "$TARGET_URL"
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: speed-check-${{ github.run_id }}
+          path: speed-check-results/
+          if-no-files-found: ignore
+
+      # Puts a "speed-check" status on the deployed commit, so it shows next to
+      # Vercel's status and can be required in branch protection.
+      - name: Report status on the commit
+        if: always() && github.event_name != 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUTCOME: ${{ steps.check.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$OUTCOME" = "success" ]; then state=success; desc="Score, grid and buttons within speed-budget.json"; else state=failure; desc="Outside speed-budget.json, see the run"; fi
+          curl -sS -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/statuses/${TARGET_SHA}" \
+            -d "$(jq -n --arg s "$state" --arg d "$desc" --arg u "$RUN_URL" '{state:$s, context:"speed-check", description:$d, target_url:$u}')"

@@ -47,6 +47,91 @@ the tapped button and the status line are both on screen.
   status line reads "M 9 / W 10.5 is sold out". M 9 isn't selected, M 8 stays
   selected, and the page doesn't move.
 
+## Late-photo test
+
+A real photo will arrive after the text, so this tests whether it can push
+the grid down. A stand-in 5:4 image (1125 × 900) went inside the `main-photo`
+box, in normal flow, served 5 s late. A local production build was then
+traced with Chrome DevTools MCP at 375 × 812 and 3x, on Slow 4G with a 4x CPU
+slowdown.
+
+| | Size grid top | `main-photo` box | Layout shift |
+|---|---|---|---|
+| First paint (1,415 ms), photo still loading | 512 px | 375 × 300 | 0 |
+| Photo loaded (5,618 ms) | 512 px | 375 × 300 | 0 |
+
+The grid didn't move and layout shift stayed 0. The trace has no layout-shift
+events at all. The stand-in was never deployed and has been removed. Evidence:
+[raw trace](evidence/late-photo-trace.json.gz) (open it in Chrome DevTools →
+Performance → Load profile), [summary](evidence/late-photo-test.json) and
+[screenshot with the photo loaded](evidence/late-photo-after-load-375x812.png).
+
+## Speed check (GitHub Action)
+
+[.github/workflows/speed-check.yml](.github/workflows/speed-check.yml) runs
+Diego's Slow 4G mobile check on every Vercel **preview** deployment and fails
+if the page breaks [speed-budget.json](speed-budget.json).
+
+**When it runs**
+
+- When Vercel finishes a preview deployment, for example after you push a
+  branch or open a pull request. Vercel tells GitHub through a
+  `deployment_status` event or a `repository_dispatch` event
+  (`vercel.deployment.success`), depending on the project's Git settings. The
+  workflow listens for both. Production deploys of `main` are skipped.
+- By hand: Actions → Speed check (Slow 4G mobile) → Run workflow, with any URL.
+
+**What it does** ([.github/speed-check/check.mjs](.github/speed-check/check.mjs))
+
+1. Reads the three limits from `speed-budget.json` at the deployed commit. It
+   never writes to the file. The file itself fails the check if a key is
+   missing, an extra key is added, or a value is looser than the profile's
+   required 90 / 0 / 44.
+2. Runs mobile Lighthouse 3 times with the profile settings, unchanged
+   ([.github/speed-check/profile.mjs](.github/speed-check/profile.mjs)): 375 × 812
+   at 3x, mobile, simulated Slow 4G (150 ms round trip, 1638.4 Kbps) and 4x CPU.
+   It uses the **median** score, so one noisy run doesn't fail or pass the check.
+3. Loads the page 3 more times in Chrome as the same phone, with a real Slow 4G
+   throttle (562.5 ms latency, 1474.56 Kbps down, 675 Kbps up) and 4x CPU. On
+   every frame from first paint until the page is fully loaded (network idle,
+   plus 1 s), it records the top of `[data-testid="size-grid"]`. It then
+   measures every `size-button` and `size-button-sold-out`.
+4. Fails the run if:
+   - the median score is under `performance_score_min` (90),
+   - the grid's top changes by more than `size_grid_shift_px_max` (0 px) on any load,
+   - any size button's smaller side is under `size_button_min_px` (44 px), or
+   - any of the five watched `data-testid` elements is missing (the profile's rule).
+
+**Where the results go**
+
+- The run's summary page has the results table.
+- The Lighthouse reports and `results.json` are uploaded as an artifact.
+- A `speed-check` status is posted on the deployed commit, next to Vercel's own
+  status. In branch protection you can make it a required check, which blocks
+  merges that would break the budget.
+
+**One-time setup:** previews on Vercel are behind Deployment Protection by
+default, so a robot gets a login page instead of the shoe page. In Vercel,
+open Project → Settings → Deployment Protection → Protection Bypass for
+Automation and create a secret. Save it in GitHub as a repository secret named
+`VERCEL_AUTOMATION_BYPASS_SECRET`. The check sends it as a header. If the
+secret is missing on a protected preview, the check fails with a message
+saying so.
+
+**Run it locally**
+
+```bash
+cd .github/speed-check && npm ci && node check.mjs https://pegasus-43-phone-pdp.vercel.app
+```
+
+Checks before committing:
+- **Live production URL:** passed. Median score 100 (runs 95, 100, 100), grid
+  0 px (512 → 512 on all three loads), smallest button side 56 px.
+- **A test page built to fail:** a late, unsized image above the grid and one
+  40 px button. The check failed with "grid moved 286 px" and "smaller side is
+  40 px".
+- **A budget file with a looser score (89) and an extra key:** rejected.
+
 ## Prompts
 
 The prompts used for the page build, the Slow 4G trace and the Vercel launch
@@ -81,7 +166,15 @@ results.
   been supplied, so the largest-content element is the product name, not
   `main-photo`. A real photo will likely become the largest element, add load
   time and lower the score. It needs a fixed width and height (or the 5:4 box)
-  to keep the size grid at 0 px movement. Re-run Lighthouse when the photo is added.
+  to keep the size grid at 0 px movement. The [late-photo test](#late-photo-test)
+  shows the 5:4 box already holds a 5 s late photo with 0 px movement. The
+  stand-in was a mostly flat SVG, which Chrome doesn't count as largest content,
+  so the effect on the score is still unmeasured. Re-run Lighthouse when the
+  real photo is added.
+- **The speed check hasn't run on a real preview yet.** `main` only makes
+  production deploys, which the check skips. It was tested locally against the
+  live URL. The first branch or pull request will be its first real run, and
+  it needs `VERCEL_AUTOMATION_BYPASS_SECRET` if previews are protected.
 - **Stock comes from the 8 December 2026 snapshot.** It is fixed when the site is
   built, not live inventory. A new snapshot needs a commit and a redeploy.
 - **This is a part of the page.** The overview, tech details, reviews and
