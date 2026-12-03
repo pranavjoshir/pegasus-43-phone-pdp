@@ -26,6 +26,7 @@ export function SizeGrid({ sizes }: { sizes: SizeOption[] }) {
   return (
     <>
       <div
+        data-testid="size-grid"
         role="group"
         aria-labelledby="select-size"
         className="grid grid-cols-3 gap-2 px-4"
@@ -38,6 +39,7 @@ export function SizeGrid({ sizes }: { sizes: SizeOption[] }) {
               key={size.sku}
               type="button"
               data-size-button
+              data-testid={soldOut ? "size-button-sold-out" : "size-button"}
               data-stock={size.state}
               aria-pressed={isSelected}
               aria-disabled={soldOut || undefined}

@@ -23,7 +23,9 @@ export default async function Page() {
         </a>
       </header>
 
+      {/* Fixed 5:4 placeholder (375 × 300) until the real photo is supplied. */}
       <div
+        data-testid="main-photo"
         role="img"
         aria-label={`${product.name} photo (placeholder)`}
         className="flex aspect-[5/4] w-full items-center justify-center bg-[#F5F5F5] text-[13px] leading-5 text-[#9E9EA0]"
@@ -34,7 +36,7 @@ export default async function Page() {
       <section className="h-[88px] px-4 pt-4">
         <h1 className="h-7 truncate text-[22px] leading-7 font-semibold">{product.name}</h1>
         <p className="h-5 truncate text-[14px] leading-5 text-[#707072]">{product.colorway}</p>
-        <p className="h-6 truncate text-[16px] leading-6 font-semibold">{product.price}</p>
+        <p data-testid="price" className="h-6 truncate text-[16px] leading-6 font-semibold">{product.price}</p>
       </section>
 
       <section aria-labelledby="select-size">
