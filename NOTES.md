@@ -3,6 +3,8 @@
 Working notes for the Nike Pegasus 43 phone page (style HV7521-001), checked
 against Web Platform's Slow 4G Mobile Check Profile (owner: Diego Salazar).
 
+Live: https://pegasus-43-phone-pdp.vercel.app (deployed from `main` by Vercel).
+
 ## Prompts used
 
 ### 1. Page build
@@ -58,7 +60,38 @@ against Web Platform's Slow 4G Mobile Check Profile (owner: Diego Salazar).
 
 > Make sure these are all in the repo and pushed to GitHub: (1) speed-budget.json at the root containing exactly {"performance_score_min": 90, "size_grid_shift_px_max": 0, "size_button_min_px": 44}; (2) the five data-testid attributes (size-grid, size-button, size-button-sold-out, main-photo, price) with the hero as a fixed 5:4 placeholder; (3) a NOTES.md with the three prompts I used (the page build, the Slow 4G trace, the fix), the trace results (score 100 in all three runs, layout shift 0, no grid movement, largest element was the product name because there's no photo yet), and the caveats (local production build, not Vercel; no real photo yet). Rebuild and re-run the check to confirm all five elements are found. Commit and push.
 
-## Trace results (4 December 2026)
+### 4. Vercel launch and Lighthouse
+
+> Put the Nike Pegasus 43 phone page live on Vercel and record the proof. Update the stock from the 8 December snapshot and confirm 10 in stock, 7 low and 9 sold out. Keep sold-out sizes in the grid at full size with a strike, using aria-disabled; tapping one only updates the status line. Deploy through Vercel and give the live URL. Run mobile Lighthouse three times on the live URL with Diego's profile settings and save the reports. Take a phone screenshot with a size tapped. Write a README with the live URL as the first line. Commit and push.
+
+## Live results on Vercel
+
+Lighthouse 13.7.0, mobile, run three times against
+https://pegasus-43-phone-pdp.vercel.app with the profile's `lighthouse_settings`
+unchanged. The deployed commit is `6759b91`, with the 8 December 2026 stock and
+the "Low stock" / "Sold out" key. The reports are in [evidence/](evidence/).
+
+| Run | Score | Largest content | Blocking time | Layout shift |
+|---|---|---|---|---|
+| 1 | **100** | 1.0 s, product name `<h1>` | 10 ms | 0 |
+| 2 | **100** | 1.0 s, product name `<h1>` | 30 ms | 0 |
+| 3 | **100** | 1.0 s, product name `<h1>` | 50 ms | 0 |
+
+- **Size grid:** top at 512 px at first paint and after load, so 0 px movement.
+  The key line above the grid moved it from 484 px to 512 px by design. That
+  is a fixed position, not a shift during load.
+- **All five `data-testid` elements found:** `size-grid` (1), `size-button`
+  (17), `size-button-sold-out` (9), `main-photo` (1) and `price` (1).
+- **Stock shown:** 10 in stock, 7 low stock with the amber dot, and 9 sold out
+  with the strike, `aria-disabled` and full 109 × 56 size.
+- **Taps:** tapping M 8 selects it and the status line reads "M 8 / W 9.5 · EU 41".
+  Tapping sold-out M 9 only shows "M 9 / W 10.5 is sold out". M 8 stays
+  selected and the page doesn't move. Screenshots are in [evidence/](evidence/).
+
+## First local trace results (4 December 2026)
+
+These came before the Vercel launch. They used a local production build and
+the original stock list.
 
 Settings: the profile's `lighthouse_settings`, unchanged. Mobile, 375 × 812 CSS px
 at 3x, Slow 4G (150 ms round trip, 1638.4 Kbps; 562.5 ms / 1474.56 Kbps /
@@ -81,8 +114,8 @@ at 3x, Slow 4G (150 ms round trip, 1638.4 Kbps; 562.5 ms / 1474.56 Kbps /
 | `data-testid` | Element | Count |
 |---|---|---|
 | `size-grid` | the size grid container | 1 |
-| `size-button` | in-stock and low-stock buttons | 22 |
-| `size-button-sold-out` | sold-out buttons (M 3.5, M 10, M 15.5, M 16) | 4 |
+| `size-button` | in-stock and low-stock buttons (original stock list) | 22 |
+| `size-button-sold-out` | sold-out buttons (original stock list: M 3.5, M 10, M 15.5, M 16) | 4 |
 | `main-photo` | the fixed 5:4 hero placeholder (375 × 300) | 1 |
 | `price` | the price line ($140) | 1 |
 
@@ -93,11 +126,16 @@ at 3x, Slow 4G (150 ms round trip, 1638.4 Kbps; 562.5 ms / 1474.56 Kbps /
 
 ## Caveats
 
-- **Local production build, not Vercel.** Every check ran against `next build`
-  plus `next start` on localhost, because there is no Vercel URL yet. Server
-  time on localhost is close to zero, so the deployed page will score lower.
-  Re-run the check on the Vercel preview URL.
-- **No real photo yet.** The hero is a grey 5:4 placeholder, so the largest
+- **The first checks were local; the current checks are live.** The first trace
+  and Lighthouse runs used `next build` plus `next start` on localhost, before
+  the page was on Vercel. The page is now live at
+  https://pegasus-43-phone-pdp.vercel.app, and the live runs above replace
+  those numbers. The live page still scores 100.
+- **Lab results only.** Three runs from one machine, not real users. Vercel
+  Speed Insights will show real-user layout shift after launch.
+- **Stock comes from the 8 December 2026 snapshot.** It is fixed when the site
+  is built, not live inventory. A new snapshot needs a commit and a redeploy.
+- **No real photo yet.** The hero is a grey 5:4 "Photo coming soon" placeholder, so the largest
   element is the product name. A real `main-photo` image will likely become
   the largest element, add load time and lower the score. It needs fixed
   `width` and `height` (or the 5:4 box) to keep the size grid at 0 px movement.
