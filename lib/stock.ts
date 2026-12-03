@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
-/** One row of `Pegasus 43 size and stock list.json`. */
+/** One row of the stock snapshot file (same columns as the original stock list). */
 type StockRow = {
   sku: string;
   style_code: string;
@@ -39,7 +39,7 @@ export type Product = {
   sizes: SizeOption[];
 };
 
-const STOCK_FILE = path.join(process.cwd(), "Pegasus 43 size and stock list.json");
+const STOCK_FILE = path.join(process.cwd(), "Pegasus Size and Stock Snapshot, 8 December 2026.json");
 const EXPECTED_SIZES = 26;
 const STATE: Record<StockRow["stock_status"], StockState> = {
   in_stock: "in",
