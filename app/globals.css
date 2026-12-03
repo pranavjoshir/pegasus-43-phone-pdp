@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  background: #fff;
+  color: #111;
+}
+
+/* Sold-out strike: a 1.5 px diagonal line painted as a background, so it adds no size. */
+@utility strike-diagonal {
+  background-image: linear-gradient(
+    to top right,
+    transparent calc(50% - 0.75px),
+    #c7c7c7 calc(50% - 0.75px),
+    #c7c7c7 calc(50% + 0.75px),
+    transparent calc(50% + 0.75px)
+  );
+}
