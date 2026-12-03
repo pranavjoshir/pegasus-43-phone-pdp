@@ -7,7 +7,8 @@ import { SizeGrid } from "./components/SizeGrid";
  *   hero          56–356  (5:4 → 375 × 300)
  *   name/price    356–444 (88)
  *   size heading  444–484 (40)
- *   size row 1    484–540 (56)
+ *   size key      484–512 (28)
+ *   size row 1    512–568 (56)
  */
 export default async function Page() {
   const product = await getProduct();
@@ -43,6 +44,25 @@ export default async function Page() {
         <h2 id="select-size" className="flex h-10 items-center px-4 text-[16px] leading-6 font-semibold">
           Select Size
         </h2>
+        {/*
+          Key: one fixed 28 px line, so it can't move the grid. Hidden from
+          screen readers because every button's label already says
+          "low stock" or "sold out".
+        */}
+        <div
+          aria-hidden
+          data-size-key
+          className="flex h-7 items-start gap-5 overflow-hidden px-4 text-[13px] leading-4 whitespace-nowrap text-[#707072]"
+        >
+          <span className="flex h-4 items-center gap-1.5">
+            <span className="block size-1.5 shrink-0 rounded-full bg-amber-500" />
+            Low stock
+          </span>
+          <span className="flex h-4 items-center gap-1.5">
+            <span className="strike-diagonal box-border block h-3 w-4 shrink-0 rounded-[3px] border border-solid border-[#E5E5E5] bg-[#F5F5F5]" />
+            Sold out
+          </span>
+        </div>
         <SizeGrid sizes={product.sizes} />
       </section>
     </main>
